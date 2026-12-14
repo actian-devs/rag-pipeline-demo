@@ -1,0 +1,68 @@
+{
+  "chunker": {
+    "name": "multimodal",
+    "params": {
+      "strategy": {
+        "default": "fast",
+        "audio": "semantic",
+        "video": "semantic"
+      },
+      "methods": {
+        "video.semantic": {
+          "threshold": 0.3,
+          "target_s": 7.0,
+          "min_s": 5.0,
+          "max_s": 10.0
+        },
+        "audio.semantic": {
+          "target_s": 7.0,
+          "min_s": 5.0,
+          "max_s": 10.0
+        },
+        "code.fast": {
+          "max_chars": 500
+        },
+        "text.fast": {
+          "chunk_size": 500,
+          "chunk_overlap": 0
+        }
+      }
+    }
+  },
+  "embedder": {
+    "name": "gemini_multimodal",
+    "params": {
+      "project": "<GCP_PROJECT>",
+      "location": "global",
+      "model": "gemini-embedding-2",
+      "dim": 3072,
+      "audio_track": true
+    }
+  },
+  "store": {
+    "name": "actian_ai_db",
+    "params": {
+      "host": "localhost:6574",
+      "collection": "bench_single",
+      "distance": "cosine",
+      "vector_names": [
+        "content",
+        "audio"
+      ]
+    }
+  },
+  "retriever": {
+    "name": "similarity",
+    "params": {
+      "k": 10,
+      "fusion": "max"
+    }
+  },
+  "selection": {
+    "name": "fixed",
+    "params": {
+      "fixed_k": 3,
+      "dedupe_spans": true
+    }
+  }
+}

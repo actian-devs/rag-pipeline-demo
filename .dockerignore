@@ -1,0 +1,14 @@
+# Build context = what the image needs. Everything else stays out: the context is
+# uploaded to the daemon on every build, and a stray archive or dataset dwarfs the code.
+*
+!pyproject.toml
+!uv.lock
+!config.template.json
+!config.py
+!loaders.py
+!main.py
+!server.py
+!app.py
+!ui_service.py
+!src
+**/__pycache__

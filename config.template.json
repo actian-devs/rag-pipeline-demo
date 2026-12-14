@@ -1,0 +1,50 @@
+{
+  "chunker": {
+    "name": "text_recursive",
+    "params": {
+      "chunk_size": 500,
+      "chunk_overlap": 0
+    }
+  },
+  "embedder": {
+    "name": "sentence_transformer",
+    "params": {
+      "model": "sentence-transformers/all-MiniLM-L6-v2",
+      "dim": 384,
+      "max_seq_length": 256
+    }
+  },
+  "store": {
+    "name": "actian_ai_db",
+    "params": {
+      "host": "localhost:6574",
+      "collection": "documents",
+      "distance": "cosine"
+    }
+  },
+  "retriever": {
+    "name": "similarity",
+    "params": {
+      "k": 10
+    }
+  },
+  "reranker": {
+    "name": "cross_encoder",
+    "params": {
+      "model": "cross-encoder/ms-marco-MiniLM-L-6-v2"
+    }
+  },
+  "selection": {
+    "name": "fixed",
+    "params": {
+      "fixed_k": 3
+    }
+  },
+  "generator": {
+    "name": "gemini",
+    "params": {
+      "model": "gemini-2.5-flash",
+      "temperature": 0.2
+    }
+  }
+}

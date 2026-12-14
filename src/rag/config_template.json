@@ -1,0 +1,102 @@
+{
+    "chunker": {
+        "name": "(str) text_recursive|text_semantic|code_ast|multimodal|audio_fixed|audio_semantic|video_fixed|video_semantic",
+        "params": {
+            "chunk_size": "(int) text_recursive only <characters_per_chunk>",
+            "chunk_overlap": "(int) text_recursive only <overlapping_characters>",
+            "breakpoint_threshold_type": "(str, optional, default percentile) text_semantic only percentile|standard_deviation|interquartile|gradient",
+            "breakpoint_threshold_amount": "(float, optional) text_semantic only <split_sensitivity_for_the_chosen_type>",
+            "max_chars": "(int, optional, default 500) code_ast <non_whitespace_characters_per_chunk>; text_semantic <hard_cap_on_characters_per_chunk>",
+            "min_chunk_size": "(int, optional) text_semantic only <characters_below_which_a_break_is_skipped>",
+            "context_header": "(bool, optional, default true) code_ast only prepend path + scope to each chunk",
+            "methods": "(dict) multimodal only {<modality>: {\"name\": <chunker>, \"params\": {}}} overrides per modality",
+            "strategy": "(str|dict, optional, default fast) multimodal only fast|semantic, or {<modality>: <strategy>, \"default\": <strategy>}",
+            "derive": "(dict, optional) multimodal only {\"video\": [audio|image|video, ...]} replace each video chunk by same-span twins: its soundtrack, one midpoint frame, or itself"
+        }
+    },
+    "embedder": {
+        "name": "(str) sentence_transformer|ollama|gemini|gemini_multimodal",
+        "params": {
+            "model": "(str)<embedding_model_name>",
+            "dim": "(int)<embedding_dimensions_must_match_the_model>",
+            "max_seq_length": "(int, optional) sentence_transformer only <tokens_before_truncation>",
+            "trust_remote_code": "(bool, optional, default false) sentence_transformer only",
+            "num_ctx": "(int, optional) ollama only <context_window>",
+            "base_url": "(str, optional) ollama only <api_base_url>",
+            "batch_size": "(int, optional) gemini only <texts_per_request>",
+            "api_key": "(str, optional, default from env) gemini only <api_key>",
+            "project": "(str) gemini_multimodal only <gcp_project_id>; auth via GOOGLE_APPLICATION_CREDENTIALS",
+            "location": "(str) gemini_multimodal only <vertex_location_e.g._global>",
+            "audio_track": "(bool, optional, default false) gemini_multimodal only also embed each video chunk's soundtrack as a second named vector; needs store.vector_names [\"content\", \"audio\"]"
+        }
+    },
+    "store": {
+        "name": "(str) actian_ai_db",
+        "params": {
+            "host": "(str)<store_host:port>",
+            "collection": "(str) one of collection|collections <collection_name>",
+            "distance": "(str) cosine|dot|euclidean",
+            "vector_names": "(list, optional) <named vectors for a multi-vector embedder>",
+            "collections": "(dict) one of collection|collections {<modality>: <collection_name>} one collection per modality, two modalities may share one; searched together and merged by RRF",
+            "route_by": "(str, optional, default modality) collections only <chunk metadata key that picks the collection>",
+            "rrf_k": "(int, optional, default 60) collections only <reciprocal rank fusion constant>"
+        }
+    },
+    "retriever": {
+        "name": "(str) similarity",
+        "params": {
+            "k": "(int)<candidates_to_retrieve_before_reranking>",
+            "fusion": "(str, optional, default weighted) weighted|max how named-vector scores merge: normalized weighted sum, or best raw score across names",
+            "vector_weights": "(dict, optional) {<vector_name>: <weight>} weighted fusion only"
+        }
+    },
+    "text_extractor": {
+        "name": "(str, optional, whole section omitted = off, and omitting it is what selects the native media path) image_to_text|av_to_text|multimodal",
+        "params": {
+            "methods": "(dict) multimodal only {<modality>: {\"name\": image_to_text|av_to_text, \"params\": {}}} one extractor per modality, others pass through",
+            "keep_media": "(bool, optional, default false) both keep the media chunk alongside its text piece, for a store with per-modality collections",
+            "ocr_lang": "(str, optional, default eng) image_to_text only <tesseract_language_code>",
+            "model": "(str, optional, default base) av_to_text only <whisper_size>",
+            "language": "(str, optional, default autodetect) av_to_text only <spoken_language_code>",
+            "device": "(str, optional, default auto) av_to_text only auto|cpu|cuda",
+            "compute_type": "(str, optional, default int8) av_to_text only <faster_whisper_compute_type>",
+            "vad": "(bool, optional, default true) av_to_text only skip_silence_so_whisper_stops_inventing_speech",
+            "max_chars": "(int, optional, default 500) both <chars_per_piece_split_70_text_30_caption_when_captioning; longer text comes out as several pieces>",
+            "caption_provider": "(str, optional, omitted = no captioning and no API calls) both <caption_provider_e.g._gemini; av_to_text sends the clip so it must read video or audio>",
+            "caption_model": "(str, optional, default gemini-2.5-flash) both <caption_model>",
+            "caption_prompt": "(str, optional, default built-in prompt per medium) both <description_instruction_with_optional_{max_chars}_placeholder>",
+            "audio_prompt": "(str, optional, default built-in sound prompt) av_to_text only <non_speech_sound_instruction>"
+        }
+    },
+    "reranker": {
+        "name": "(str, optional, whole section omitted = off) cross_encoder|llm",
+        "params": {
+            "model": "(str) cross_encoder only <rerank_model_name>",
+            "max_length": "(int, optional) cross_encoder only <tokens_per_pair>",
+            "trust_remote_code": "(bool, optional, default false) cross_encoder only",
+            "provider": "(str) llm only gemini|ollama",
+            "max_chars": "(int, optional, default 500) llm only <characters_shown_per_candidate>",
+            "max_images": "(int, optional, default 8) llm only <candidate_media_attached_it_is_the_only_reranker_that_scores_media>",
+            "clips": "(bool, optional, default false) llm only send audio and video chunks as clips instead of nothing or one frame; needs a provider that reads them, e.g. gemini"
+        }
+    },
+    "selection": {
+        "name": "(str, optional, whole section omitted = the search top-k is kept as is) fixed|gradient",
+        "params": {
+            "fixed_k": "(int) fixed only <chunks_kept>",
+            "min_k": "(int) gradient only <floor_before_extending>",
+            "g": "(float) gradient only <keep_while_score_stays_above_g_x_baseline>",
+            "max_per_source": "(int, optional, default none) either strategy <max_chunks_kept_from_one_document>",
+            "dedupe_spans": "(bool, optional, default false) either strategy keep only the best-ranked candidate per recording span, e.g. a frame, soundtrack and transcript of one segment"
+        }
+    },
+    "generator": {
+        "name": "(str, optional, whole section omitted = off) gemini|ollama",
+        "params": {
+            "model": "(str)<chat_model_name>",
+            "temperature": "(float, optional, default 0.2; ollama default 0.0)<sampling_temperature>",
+            "base_url": "(str, optional) ollama only <api_base_url>",
+            "api_key": "(str, optional, default from env) gemini only <api_key>"
+        }
+    }
+}

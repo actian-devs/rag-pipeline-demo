@@ -1,0 +1,49 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+# Filled-in demo settings (scripts/build_demo.sh writes blank ones into dist/)
+demo/*.env
+wheels/
+*.egg-info
+.pytest_cache/
+
+# OS / editor cruft
+.DS_Store
+
+# Virtual environments
+.venv
+
+# Secrets
+.env
+# GCP service-account keys (<project>-<12 hex>.json); keep them outside the repo
+*-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].json
+
+# Local pipeline config (create it from config.template.json)
+config.json
+
+# Actian VectorAI on-disk datastore (not source data)
+local_data*/
+
+# Uploaded documents (loaders.save_upload), kept so answers can read media back
+uploads/
+
+# Datasets (regenerable via download_dataset.py)
+datasets/
+
+# Experiment outputs (generated)
+experiments/
+
+# Experiment harness (kept locally, not tracked)
+benchmarks/
+
+# Local Claude Code runtime
+.claude/
+CLAUDE.md
+
+# Generated demo asset (regenerate via scripts/make_vidore_image.py)
+sample_vidore.png
+
+# Local-only working notes for Claude Code
+CLAUDE.md

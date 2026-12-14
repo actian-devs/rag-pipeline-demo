@@ -1,0 +1,88 @@
+# Two ways to run the pipeline in Docker:
+#
+#   docker compose up rag-ui                   # UI against an already running vector store
+#   docker compose up rag-api                  # HTTP wrapper
+#   docker compose --profile with-store up     # ...plus a store, if there's none
+#                                              # (then set RAG_STORE_HOST=vectorai:6574)
+#
+# Settings come from .env, see .env.example.
+
+x-env: &env
+  # Overrides config.json's store section, so one image serves every deployment.
+  RAG_STORE_HOST: ${RAG_STORE_HOST:-host.docker.internal:6574}
+  RAG_STORE_COLLECTION: ${RAG_STORE_COLLECTION:-rag_demo}
+  GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+  # Vertex (gemini_multimodal): set only when a key file is mounted, see x-volumes.
+  GOOGLE_APPLICATION_CREDENTIALS: ${GOOGLE_CREDENTIALS_FILE:+/run/secrets/gcp-key.json}
+
+x-volumes: &volumes
+  # Model weights are downloaded on first use, keep them across restarts.
+  - hf-cache:/home/rag/.cache/huggingface
+  - ${RAG_CONFIG_FILE:-./config.json}:/app/config.json:ro
+  # Shared by both services: chunks point at uploaded files for answers.
+  - uploads:/home/rag/uploads
+  # The Vertex service-account key, kept outside the repo; /dev/null when unused.
+  - ${GOOGLE_CREDENTIALS_FILE:-/dev/null}:/run/secrets/gcp-key.json:ro
+
+x-app: &app
+  extra_hosts:
+    # Lets host.docker.internal (store, Ollama) resolve on Linux too.
+    - "host.docker.internal:host-gateway"
+  restart: unless-stopped
+
+services:
+  rag-ui:
+    <<: *app
+    build:
+      context: .
+      target: ui
+      args:
+        VERSION: ${VERSION:-dev}
+    image: rag-ui:${VERSION:-dev}
+    environment: *env
+    ports:
+      # Loopback only unless BIND_ADDR says otherwise: the UI has no login.
+      - "${BIND_ADDR:-127.0.0.1}:${UI_PORT:-8501}:8501"
+    volumes: *volumes
+
+  rag-api:
+    <<: *app
+    build:
+      context: .
+      target: api
+      args:
+        VERSION: ${VERSION:-dev}
+    image: rag-api:${VERSION:-dev}
+    environment:
+      <<: *env
+      # Without it /index and /config are disabled (server.py).
+      RAG_API_KEY: ${RAG_API_KEY:-}
+      RAG_DOCS_ROOT: /data/docs
+      RAG_MAX_UPLOAD_MB: ${RAG_MAX_UPLOAD_MB:-200}
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${API_PORT:-8000}:8000"
+    volumes:
+      - hf-cache:/home/rag/.cache/huggingface
+      - ${RAG_CONFIG_FILE:-./config.json}:/app/config.json:ro
+      - uploads:/home/rag/uploads
+      - ${GOOGLE_CREDENTIALS_FILE:-/dev/null}:/run/secrets/gcp-key.json:ro
+      # The only folder POST /index -F source= may read: source=/data/docs/...
+      - ${DOCS_DIR:-./docs}:/data/docs:ro
+
+  # Set the vector store up. Accepting the EULA is the operator's call.
+  vectorai:
+    profiles: ["with-store"]
+    image: actian/vectorai:${VECTORAI_TAG:-latest}   # pin this for a real deployment
+    environment:
+      # No default: the operator accepts the EULA by setting it to YES in .env.
+      ACTIAN_VECTORAI_ACCEPT_EULA: ${ACTIAN_VECTORAI_ACCEPT_EULA:-}
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:6573-6575:6573-6575"
+    volumes:
+      - vectorai-data:/var/lib/actian-vectorai
+    restart: unless-stopped
+
+volumes:
+  hf-cache:
+  uploads:
+  vectorai-data:

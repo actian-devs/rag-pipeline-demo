@@ -1,0 +1,73 @@
+[project]
+name = "ai-123"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "actian-vectorai-client>=1.0.1",
+    "arize-phoenix>=17.7.0",
+    "fastapi>=0.115.0",
+    # Imported directly by the gemini_multimodal embedder, not only via LangChain.
+    "google-genai>=2.7.0",
+    "langchain-actian-vectorai>=1.0.0",
+    "langchain-community>=0.4.2",
+    "langchain-core>=1.4.0",
+    "langchain-experimental>=0.3.0",
+    "langchain-google-genai>=4.2.4",
+    "langchain-huggingface>=1.2.2",
+    "langchain-ollama>=1.1.0",
+    "langchain-text-splitters>=1.1.2",
+    "opentelemetry-exporter-otlp>=1.42.1",
+    "opentelemetry-sdk>=1.42.1",
+    "pillow>=10.0.0",
+    "pymupdf>=1.24.0",
+    "pytesseract>=0.3.10",
+    "python-dotenv>=1.2.2",
+    "python-multipart>=0.0.9",
+    "sentence-transformers>=5.6.0",
+    "streamlit>=1.58.0",
+    # Declared only so tool.uv.sources can redirect it (sources are ignored for
+    # transitive deps); the real consumer is sentence-transformers.
+    "torch>=2.6",
+    "tree-sitter>=0.23",
+    "tree-sitter-language-pack>=0.7",
+    "uvicorn>=0.32.0",
+]
+
+[project.optional-dependencies]
+# Plots for multimodal_benchmark/ only. Install with:
+#   uv sync --extra benchmark
+# The production pipeline (main.py, app.py, src/rag/) doesn't need it.
+benchmark = [
+    "matplotlib>=3.11.0",
+]
+# Audio/video: decoding for the chunkers, Whisper for the transcript extractor.
+# Install with:
+#   uv sync --extra av
+# PyAV wheels bundle ffmpeg for decoding, but video_semantic shells out to the
+# ffmpeg binary for scene detection, so that one does need it on PATH.
+av = [
+    "av>=13.0.0",
+    "faster-whisper>=1.1.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+# torch resolves to the CUDA build by default: ~3.5 GB of nvidia/triton wheels that a
+# CPU container can never use. Linux takes the CPU index instead; macOS wheels on PyPI
+# are already CPU-only.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]

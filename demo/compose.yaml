@@ -1,0 +1,46 @@
+# The demo bundle: the UI from a loaded image tar, plus its own vector store. Nothing
+# is built here and no config.json is needed; the image carries the default one.
+#
+#   docker load -i rag-ui-demo-<arch>.tar.gz
+#   docker compose up -d                      # then open http://localhost:8501
+#
+# scripts/build_demo.sh writes the image tars and the two .env files next to this one.
+
+# Fixed, so volumes keep their names whatever the unzipped folder is called.
+name: rag-demo
+
+services:
+  rag-ui:
+    image: rag-ui:demo
+    # Never fall back to a registry: the image only comes from the tar.
+    pull_policy: never
+    env_file:
+      - path: settings.env
+        required: false
+    environment:
+      RAG_STORE_HOST: vectorai:6574
+      RAG_STORE_COLLECTION: rag_demo
+    ports:
+      # Loopback only: the UI has no login.
+      - "127.0.0.1:8501:8501"
+    volumes:
+      - hf-cache:/home/rag/.cache/huggingface
+      - uploads:/home/rag/uploads
+    depends_on:
+      - vectorai
+    restart: unless-stopped
+
+  vectorai:
+    image: actian/vectorai:${VECTORAI_TAG:-latest}
+    # Separate file so the store never sees the Google key in settings.env.
+    env_file:
+      - path: accept-eula.env
+        required: true
+    volumes:
+      - vectorai-data:/var/lib/actian-vectorai
+    restart: unless-stopped
+
+volumes:
+  hf-cache:
+  uploads:
+  vectorai-data:
