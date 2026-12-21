@@ -60,6 +60,24 @@ Install. This also creates `.env` and `config.json` and checks the services:
 ./scripts/setup.sh
 ```
 
+> [!NOTE]
+> **Windows users**:
+>
+> Install Git for Windows and run shell commands using Git Bash (`uv`, `./scripts/setup.sh`, etc).
+>
+> Install FFmpeg and Tesseract from PowerShell using:
+> ```bash
+> winget install --id Gyan.FFmpeg -e
+> winget install --id UB-Mannheim.TesseractOCR -e
+> ```
+>
+> If you encounter `ModuleNotFoundError: No module named 'torchvision'`, install the missing dependency:
+> ```bash
+> uv add torchvision
+> ```
+>
+> Restart your terminal after installing. If Tesseract is not found, add C:\Program Files\Tesseract-OCR to your Windows PATH.
+
 Index and query. The default config searches fully locally and answers with Gemini, so only the answer needs `GOOGLE_API_KEY` in `.env`. Without a key you still get the sources; set `generator` to `ollama` to keep answers local too.
 
 ```bash
